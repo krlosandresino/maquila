@@ -241,7 +241,7 @@
       <button class="xls" style="flex: 1; width: auto; margin-bottom: 0; background-color: #0d47a1;" onclick="descargarExcel('pasadas')">Descargar marcaciones PASADAS</button>
     </div>
     
-    <button class="clear" onclick="limpiarRegistros()">Limpiar Marcaciones Pasadas</button>
+    <button class="clear" onclick="limpiarRegistros()">Limpiar Todas las Marcaciones</button>
 
     <div style="overflow-x: auto;">
       <table id="tabla">
@@ -884,29 +884,23 @@
     }
 
     function limpiarRegistros() {
-        if (confirm('Desea borrar las marcaciones pasadas. Las marcaciones de hoy se mantendrán intactas.')) {
+        if (!conectadoNube) {
+            alert('⚠️ Sin conexión a la nube. Verifique su internet antes de eliminar.');
+            return;
+        }
+        if (confirm('¿Desea borrar TODAS las marcaciones (incluyendo las de hoy y las pasadas)? Esta acción no se puede deshacer.')) {
             const clave = prompt('Ingrese la clave de seguridad:');
             if (clave === 'Oriflame2026') {
-                const fechaHoy = obtenerFechaHoyStr();
-                const fechaHoyLocal = new Date().toLocaleDateString();
-                const registrosPasados = registrosLocal.filter(r => r.fecha !== fechaHoy && r.fecha !== fechaHoyLocal);
-
-                if (registrosPasados.length === 0) {
-                    alert('No hay marcaciones pasadas para eliminar.');
+                if (registrosLocal.length === 0) {
+                    alert('No hay marcaciones para eliminar.');
                     return;
                 }
 
-                // Generar un objeto con las claves a borrar
-                let actualizaciones = {};
-                registrosPasados.forEach(reg => {
-                    actualizaciones[reg.idFirebase] = null;
-                });
-
-                // Actualizar (eliminar) multiples nodos en Firebase sin afectar los registros de hoy
-                refRegistros.update(actualizaciones)
-                    .then(() => alert('Historial de marcaciones pasadas eliminado correctamente.'))
+                // Eliminar todo el nodo de registros en una sola operación directa en Firebase
+                refRegistros.remove()
+                    .then(() => alert('Todas las marcaciones han sido eliminadas correctamente.'))
                     .catch(err => alert('Error al eliminar: ' + err.message));
-            } else {
+            } else if (clave !== null) {
                 alert('Clave incorrecta. Operación cancelada.');
             }
         }
